@@ -12,10 +12,19 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.tooling.preview.Preview
 import com.example.lightscripts.ui.theme.LightScriptsTheme
+import android.util.Log
+import androidx.lifecycle.lifecycleScope
+import com.example.lightscripts.data.BibleRepository
+import kotlinx.coroutines.launch
 
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        lifecycleScope.launch {
+            BibleRepository()
+                .search("1 Timothy 1:17; 1 Samuel 2:16; Jeremiah 4:19; Hello 99:99")
+                .forEach { Log.d("LightScripts", "${it.reference}: ${it.error ?: it.text}") }
+        }
         enableEdgeToEdge()
         setContent {
             LightScriptsTheme {
