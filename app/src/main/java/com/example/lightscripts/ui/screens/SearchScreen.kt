@@ -14,46 +14,93 @@ import com.example.lightscripts.viewmodel.SearchViewModel
 
 @Composable
 fun SearchScreen(
+    onOpenSaved: () -> Unit,
+    onOpenHistory: () -> Unit,
     modifier: Modifier = Modifier,
     viewModel: SearchViewModel = viewModel()
 ) {
     val state by viewModel.uiState.collectAsState()
     var input by rememberSaveable { mutableStateOf("") }
+    var menuOpen by remember { mutableStateOf(false) }
 
-    Column(modifier = modifier.fillMaxSize().padding(16.dp)) {
-        Text("LightScripts", style = MaterialTheme.typography.headlineMedium)
+    Box(modifier = modifier.fillMaxSize().imePadding()) {
+        Column(Modifier.fillMaxSize().padding(16.dp)) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text(
+                    "LightScripts",
+                    style = MaterialTheme.typography.headlineMedium,
+                    modifier = Modifier.weight(1f)
+                )
+                TextButton(onClick = onOpenSaved) { Text("Saved") }
+                TextButton(onClick = onOpenHistory) { Text("History") }
+            }
 
-        OutlinedTextField(
-            value = input,
-            onValueChange = { input = it },
-            label = { Text("Verses, separated by ;") },
-            modifier = Modifier.fillMaxWidth()
-        )
+            OutlinedTextField(
+                value = input,
+                onValueChange = { input = it },
+                label = { Text("Verses, separated by ;") },
+                modifier = Modifier.fillMaxWidth()
+            )
 
-        Button(
-            onClick = { viewModel.search(input) },
-            enabled = !state.isLoading,
-            modifier = Modifier.padding(vertical = 8.dp)
-        ) { Text("Search") }
+            Row(
+                modifier = Modifier.padding(vertical = 8.dp),
+                horizontalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                Button(
+                    onClick = { viewModel.search(input) },
+                    enabled = !state.isLoading
+                ) { Text("Search") }
 
-        if (state.isLoading) {
-            CircularProgressIndicator(Modifier.align(Alignment.CenterHorizontally))
-        }
-        state.message?.let { Text(it) }
+                Box {
+                    OutlinedButton(
+                        onClick = { menuOpen = true },
+                        enabled = !state.isLoading
+                    ) { Text(state.translation.uppercase() + " ▾") }
 
-        LazyColumn(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            items(state.results) { verse ->
-                Card(Modifier.fillMaxWidth()) {
-                    Column(Modifier.padding(12.dp)) {
-                        Text(verse.reference, style = MaterialTheme.typography.titleMedium)
-                        Text(
-                            verse.error ?: verse.text,
-                            color = if (verse.error != null) MaterialTheme.colorScheme.error
-                            else MaterialTheme.colorScheme.onSurface
-                        )
+                    DropdownMenu(expanded = menuOpen, onDismissRequest = { menuOpen = false }) {
+                        listOf("kjv", "web", "asv", "bbe", "ylt", "darby").forEach { code ->
+                            DropdownMenuItem(
+                                text = { Text(code.uppercase()) },
+                                onClick = {
+                                    menuOpen = false
+                                    viewModel.changeTranslation(code)
+                                }
+                            )
+                        }
+                    }
+                }
+            }
+
+            if (state.isLoading) {
+                CircularProgressIndicator(Modifier.align(Alignment.CenterHorizontally))
+            }
+            state.message?.let { Text(it) }
+
+            LazyColumn(
+                verticalArrangement = Arrangement.spacedBy(8.dp),
+                contentPadding = PaddingValues(bottom = 88.dp)
+            ) {
+                items(state.results) { result ->
+                    Card(Modifier.fillMaxWidth()) {
+                        Column(Modifier.padding(12.dp)) {
+                            Text(result.reference, style = MaterialTheme.typography.titleMedium)
+                            val error = result.error
+                            if (error != null) {
+                                Text(error, color = MaterialTheme.colorScheme.error)
+                            } else {
+                                VerseLines(result.verses)
+                            }
+                        }
                     }
                 }
             }
         }
+
+        AiChatHead(
+            addedReferences = state.results.map { it.reference }.toSet(),
+            translation = state.translation,
+            onAdd = viewModel::addToLineup,
+            modifier = Modifier.align(Alignment.BottomEnd).padding(16.dp)
+        )
     }
 }
