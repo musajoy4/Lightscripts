@@ -47,7 +47,7 @@ dependencies {
     implementation(libs.firebase.auth)
     implementation(libs.firebase.firestore)
     implementation(libs.firebase.ai)
-    debugImplementation(libs.firebase.appcheck.debug)
+    implementation(libs.firebase.appcheck.debug)
     implementation(libs.coroutines.play.services)
 
     implementation(platform(libs.androidx.compose.bom))

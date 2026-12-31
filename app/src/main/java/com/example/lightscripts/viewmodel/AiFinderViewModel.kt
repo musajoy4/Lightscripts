@@ -1,5 +1,6 @@
 package com.example.lightscripts.viewmodel
 
+import android.util.Log
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.example.lightscripts.data.AiRepository
@@ -29,9 +30,18 @@ class AiFinderViewModel : ViewModel() {
         }
         _uiState.value = AiUiState(isLoading = true)
         viewModelScope.launch {
-            val references = aiRepository.findReferences(quote)
-            val verses = bibleRepository.search(references.joinToString(";"), translation)
-            _uiState.value = AiUiState(suggestions = verses)
+            _uiState.value = try {
+                val references = aiRepository.findReferences(quote)
+                if (references.isEmpty()) {
+                    AiUiState(message = "No match found. Try different words.")
+                } else {
+                    val verses = bibleRepository.search(references.joinToString(";"), translation)
+                    AiUiState(suggestions = verses, message = "Suggestions may not be exact.")
+                }
+            } catch (e: Exception) {
+                Log.e("LightScripts", "AI search failed", e)
+                AiUiState(message = "AI search failed. Check your connection and setup.")
+            }
         }
     }
 }

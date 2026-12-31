@@ -105,7 +105,13 @@ fun SearchScreen(
         AiChatHead(
             addedReferences = state.results.map { it.reference }.toSet(),
             translation = state.translation,
-            onAdd = viewModel::addToLineup,
+            onAdd = { verse ->
+                viewModel.addToLineup(verse)
+                val references = input.split(";").map { it.trim() }.filter { it.isNotEmpty() }
+                if (references.none { it.equals(verse.reference, ignoreCase = true) }) {
+                    input = (references + verse.reference).joinToString("; ")
+                }
+            },
             modifier = Modifier.align(Alignment.BottomEnd).padding(16.dp)
         )
     }

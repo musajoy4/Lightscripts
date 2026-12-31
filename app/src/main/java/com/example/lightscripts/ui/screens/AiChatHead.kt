@@ -32,7 +32,7 @@ fun AiChatHead(
                 elevation = CardDefaults.cardElevation(defaultElevation = 8.dp)
             ) {
                 Column(Modifier.padding(12.dp)) {
-                    Text("AI Verse Finder (test mode)", style = MaterialTheme.typography.titleMedium)
+                    Text("AI Verse Finder", style = MaterialTheme.typography.titleMedium)
                     OutlinedTextField(
                         value = quote,
                         onValueChange = { quote = it },
