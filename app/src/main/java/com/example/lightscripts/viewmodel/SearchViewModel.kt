@@ -1,11 +1,14 @@
 package com.example.lightscripts.viewmodel
 
+import android.util.Log
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.example.lightscripts.data.BibleRepository
+import com.example.lightscripts.data.SavedVerseRepository
 import com.example.lightscripts.data.VerseResult
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 
@@ -13,13 +16,25 @@ data class SearchUiState(
     val isLoading: Boolean = false,
     val results: List<VerseResult> = emptyList(),
     val message: String? = null,
-    val translation: String = "kjv"
+    val translation: String = "kjv",
+    val savedIds: Set<String> = emptySet()
 )
 
 class SearchViewModel : ViewModel() {
     private val repository = BibleRepository()
+    private val savedRepository = SavedVerseRepository()
     private val _uiState = MutableStateFlow(SearchUiState())
     val uiState = _uiState.asStateFlow()
+
+    init {
+        viewModelScope.launch {
+            savedRepository.savedVerses()
+                .catch { Log.e("LightScripts", "Firebase error", it) }
+                .collect { list ->
+                    _uiState.update { it.copy(savedIds = list.map { v -> v.id }.toSet()) }
+                }
+        }
+    }
 
     fun search(input: String) {
         if (_uiState.value.isLoading) return
@@ -29,8 +44,31 @@ class SearchViewModel : ViewModel() {
         }
         _uiState.update { it.copy(isLoading = true, results = emptyList(), message = null) }
         viewModelScope.launch {
-            val found = repository.search(input, _uiState.value.translation)
+            val translation = _uiState.value.translation
+            val found = repository.search(input, translation)
             finish(found)
+            if (found.any { it.error == null }) addHistory(input.trim(), translation)
+        }
+    }
+
+    fun save(verse: VerseResult) {
+        viewModelScope.launch {
+            try {
+                savedRepository.save(verse)
+            } catch (e: Exception) {
+                Log.e("LightScripts", "Save failed", e)
+                _uiState.update { it.copy(message = "Could not save. Check your Firebase setup.") }
+            }
+        }
+    }
+
+    private fun addHistory(query: String, translation: String) {
+        viewModelScope.launch {
+            try {
+                savedRepository.addHistory(query, translation)
+            } catch (e: Exception) {
+                Log.e("LightScripts", "History failed", e)
+            }
         }
     }
 
@@ -56,7 +94,6 @@ class SearchViewModel : ViewModel() {
         }
     }
 
-    // Keeps anything added from the AI while loading
     private fun finish(found: List<VerseResult>) {
         _uiState.update {
             it.copy(isLoading = false, results = (found + it.results).distinctBy { v -> v.reference })

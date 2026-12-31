@@ -10,6 +10,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.compose.viewModel
+import com.example.lightscripts.data.SavedVerseRepository
 import com.example.lightscripts.viewmodel.SearchViewModel
 
 @Composable
@@ -89,6 +90,11 @@ fun SearchScreen(
                                 Text(error, color = MaterialTheme.colorScheme.error)
                             } else {
                                 VerseLines(result.verses)
+                                val id = SavedVerseRepository.verseId(result.reference, result.translation)
+                                val saved = id in state.savedIds
+                                TextButton(onClick = { viewModel.save(result) }, enabled = !saved) {
+                                    Text(if (saved) "Saved ✓" else "Save")
+                                }
                             }
                         }
                     }
