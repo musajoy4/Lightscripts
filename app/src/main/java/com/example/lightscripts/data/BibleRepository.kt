@@ -17,7 +17,7 @@ class BibleRepository(private val api: BibleApiService = BibleApi.service) {
     private suspend fun fetch(reference: String): VerseResult =
         try {
             val response = api.getPassage(reference)
-            VerseResult(response.reference, response.text.replace("\n", " ").trim())
+            VerseResult(response.reference, response.text.replace(Regex("\\s+"), " ").trim())
         } catch (e: HttpException) {
             val message = when (e.code()) {
                 404 -> "Verse not found. Check the spelling."
